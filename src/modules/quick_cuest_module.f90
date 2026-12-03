@@ -146,17 +146,17 @@ module quick_cuest_module
    end interface
 
    interface
-      subroutine cuest_init_df(hyb_coeff, fnl) bind(c, name="cuest_init_df")
+      subroutine cuest_init_eri_int_plan(hyb_coeff, fnl) bind(c, name="cuest_init_eri_int_plan")
          use, intrinsic :: iso_c_binding, only: c_double, c_int32_t
          implicit none
          real(c_double), intent(in), value :: hyb_coeff
          integer(c_int32_t), intent(in), value :: fnl
-      end subroutine cuest_init_df
+      end subroutine cuest_init_eri_int_plan
    end interface
 
    interface
-      subroutine cuest_deinit_df() bind(c, name="cuest_deinit_df")
-      end subroutine cuest_deinit_df
+      subroutine cuest_deinit_eri_int_plan() bind(c, name="cuest_deinit_eri_int_plan")
+      end subroutine cuest_deinit_eri_int_plan
    end interface
 
    interface
@@ -203,16 +203,29 @@ module quick_cuest_module
    end interface
 
    interface
-      subroutine cuest_init_eri_K(devsiz) bind(c, name="cuest_init_eri_K")
+      subroutine cuest_init_cshell_eri_K(devsiz) bind(c, name="cuest_init_cshell_eri_K")
          use, intrinsic :: iso_c_binding, only: c_int64_t
          implicit none
          integer(c_int64_t), intent(in), value :: devsiz
-      end subroutine cuest_init_eri_K
+      end subroutine cuest_init_cshell_eri_K
    end interface
 
    interface
-      subroutine cuest_deinit_eri_K() bind(c, name="cuest_deinit_eri_K")
-      end subroutine cuest_deinit_eri_K
+      subroutine cuest_init_oshell_eri_K(devsiz) bind(c, name="cuest_init_oshell_eri_K")
+         use, intrinsic :: iso_c_binding, only: c_int64_t
+         implicit none
+         integer(c_int64_t), intent(in), value :: devsiz
+      end subroutine cuest_init_oshell_eri_K
+   end interface
+
+   interface
+      subroutine cuest_deinit_cshell_eri_K() bind(c, name="cuest_deinit_cshell_eri_K")
+      end subroutine cuest_deinit_cshell_eri_K
+   end interface
+
+   interface
+      subroutine cuest_deinit_oshell_eri_K() bind(c, name="cuest_deinit_oshell_eri_K")
+      end subroutine cuest_deinit_oshell_eri_K
    end interface
 
    interface

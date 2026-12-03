@@ -41,19 +41,21 @@ typedef struct {
     cuestAOPairList_t           AOPairList;
     cuestWorkspace_t           *persistOEIntPlanWorkspace;
     cuestOEIntPlan_t            OEIntPlan;
-    cuestWorkspace_t           *persistDFIntPlanWorkspace;
-    cuestDFIntPlan_t            DFIntPlan;
+    cuestWorkspace_t           *eriIntPlanWorkspace;
+    void                       *eriIntPlan;
     cuestWorkspace_t           *persistXCGridWorkspace;
     cuestMolecularGrid_t        molgrid;
     cuestWorkspace_t           *persistXCIntPlanWorkspace;
     cuestXCIntPlan_t            XCIntPlan;
     uint32_t                    fnl;
+    bool                        direct;   // 4 center or RI 3 center
+    bool                        dfdirect; // RI or direct RI
 } quick_cuest_struct_t;
 
 typedef struct {
-    cuestWorkspace_t                 *J_wksp;
-    cuestDFCoulombComputeParameters_t J_par;
-    void                             *d_J;
+    cuestWorkspace_t *J_wksp;
+    void             *J_par;
+    void             *d_J;
 
     cuestWorkspace_t                           *K_wksp;
     cuestWorkspaceDescriptor_t                 *K_vbs;
@@ -185,9 +187,14 @@ extern quick_cuest_memtrace_t    quick_cuest_memtrace;
 extern quick_cuest_gpu_mempool_t quick_cuest_gpu_mempool;
 extern FILE                     *quick_cuest_log_fp;
 
+/**
+ * @param df If use density fitting
+ * @param direct If direct ERI evaluation
+ */
 void cuest_init (int64_t natom, int64_t nshell, int64_t nbasis, int64_t nocca, int64_t noccb,
                  int64_t nauxshell, int64_t maxcontract, int64_t maxcontract_aux, int8_t *iattype,
-                 double *xyz, double *chg, int64_t nextatom, double *extxyz, double *extchg);
+                 double *xyz, double *chg, int64_t nextatom, double *extxyz, double *extchg,
+                 bool df, bool direct);
 
 /** Deinitializes the basis set, pair list, and DF integral plan */
 void cuest_deinit ();
@@ -203,8 +210,8 @@ void cuest_init_pair_list (double cutoff);
 void cuest_init_oei_plan ();
 void cuest_deinit_oei_plan ();
 
-void cuest_init_df (double hyb_coeff, int32_t fnl);
-void cuest_deinit_df ();
+void cuest_init_eri_int_plan (double hyb_coeff, int32_t fnl);
+void cuest_deinit_eri_int_plan ();
 
 // operator matrix
 void cuest_get_oei_S (double *o);
@@ -215,8 +222,10 @@ void cuest_init_eri_J ();
 void cuest_deinit_eri_J ();
 void cuest_get_eri_J (double *o, double *P);
 
-void cuest_init_eri_K (int64_t devsiz);
-void cuest_deinit_eri_K ();
+void cuest_init_cshell_eri_K (int64_t devsiz);
+void cuest_init_oshell_eri_K (int64_t devsiz);
+void cuest_deinit_cshell_eri_K ();
+void cuest_deinit_oshell_eri_K ();
 void cuest_get_cshell_eri_K (double *o, double *C);
 void cuest_get_oshell_eri_K (double *o, double *ob, double *C, double *Cb);
 

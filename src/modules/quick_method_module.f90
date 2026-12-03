@@ -176,6 +176,8 @@ module quick_method_module
 #ifdef CUEST
         integer(c_int32_t) :: cuest_fnl_code
         logical :: addK = .false.  ! if cuEST should incorporate K for range-separated functional. overrides x_hybrid_coeff check.
+        logical :: cuest_direct = .false.
+        logical :: cuest_df = .true.
 #endif
         logical :: usecuest = .false.
 
@@ -615,6 +617,8 @@ module quick_method_module
             ! set default value
             self%cuest_fnl_code = CUEST_FUNCTIONAL_HF
             self%addK = .false.
+            self%cuest_direct = .false.
+            self%cuest_df = .true.
 #endif
 
             !Read dft functional keywords and set variable values
@@ -686,6 +690,14 @@ module quick_method_module
 
                self%usecuest = .true.
                self%sadmo = .true.
+
+               if (found_keyword(keyWD, 'DIRECT')) then
+                  self%cuest_direct = .true.
+                  self%cuest_df = .false.
+               else if (found_keyword(keyWD, 'DIRECTRI')) then
+                  self%cuest_direct = .true.
+                  self%cuest_df = .true.
+               endif
             endif
             print *, "usecuest=", self%usecuest
 #endif
@@ -1070,6 +1082,8 @@ module quick_method_module
 #ifdef CUEST
             self%cuest_fnl_code = CUEST_FUNCTIONAL_HF
             self%addK = .false.
+            self%cuest_direct = .false.
+            self%cuest_df = .true.
 #endif
             self%usecuest = .false.
         end subroutine init_quick_method

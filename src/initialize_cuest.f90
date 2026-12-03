@@ -94,11 +94,15 @@ subroutine initialize_cuest
    call cuest_init_oei_plan
 
    ! init 2 electron integral plan
-   call cuest_init_df(quick_method%x_hybrid_coeff, quick_method%cuest_fnl_code)
+   call cuest_init_eri_int_plan(quick_method%x_hybrid_coeff, quick_method%cuest_fnl_code)
 
    call cuest_init_eri_J
    if (quick_method%x_hybrid_coeff /= 0.0d0 .or. quick_method%addK) then
-      call cuest_init_eri_K(int(2d9, c_int64_t))
+      if (quick_method%unrst) then
+         call cuest_init_oshell_eri_K(int(2d9, c_int64_t))
+      else
+         call cuest_init_cshell_eri_K(int(2d9, c_int64_t))
+      endif
    endif
 
    RECORD_TIME(timer_end%TIniCuest)
@@ -140,7 +144,11 @@ subroutine deinitialize_cuest_ene
 
    call cuest_deinit_eri_J
    if (quick_method%x_hybrid_coeff /= 0.0d0 .or. quick_method%addK) then
-      call cuest_deinit_eri_K
+      if (quick_method%unrst) then
+         call cuest_deinit_oshell_eri_K
+      else
+         call cuest_deinit_oshell_eri_K
+      endif
    endif
 
    if (quick_method%DFT) then
@@ -182,7 +190,7 @@ subroutine finalize_cuest
    call cuest_free_mempool
 
    call cuest_deinit_oei_plan
-   call cuest_deinit_df
+   call cuest_deinit_eri_int_plan
 #ifdef CEW
    if (quick_method%DFT .or. quick_cew%use_cew) then
 #else

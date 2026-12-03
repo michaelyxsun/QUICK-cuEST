@@ -182,16 +182,27 @@ cuest_init_eri_J ()
     const size_t d_J_siz = nbasis * nbasis * sizeof (double);
     cudaMallocChecked (&quick_cuest_compute_mem.d_J, d_J_siz);
 
-    // create parameters
-    checkCuestErrors (
-        cuestParametersCreate (CUEST_DFCOULOMBCOMPUTE_PARAMETERS, &quick_cuest_compute_mem.J_par));
-
     // allocate temp workspace
-    checkCuestErrors (cuestDFCoulombComputeWorkspaceQuery (
-        quick_cuest_struct.handle, quick_cuest_struct.DFIntPlan, quick_cuest_compute_mem.J_par,
-        tmpWD, NULL, quick_cuest_compute_mem.d_J));
+    if (quick_cuest_struct.direct) {
+        checkCuestErrors (cuestParametersCreate (CUEST_DIRECTCOULOMBCOMPUTE_PARAMETERS,
+                                                 &quick_cuest_compute_mem.J_par));
 
-    MEMLOG_TMPWD ("Coulomb Integral Compute");
+        checkCuestErrors (cuestDirectCoulombComputeWorkspaceQuery (
+            quick_cuest_struct.handle, quick_cuest_struct.eriIntPlan, quick_cuest_compute_mem.J_par,
+            tmpWD, 1, NULL, quick_cuest_compute_mem.d_J));
+
+        MEMLOG_TMPWD ("Direct Coulomb Integral Compute");
+    } else {
+        checkCuestErrors (cuestParametersCreate (CUEST_DFCOULOMBCOMPUTE_PARAMETERS,
+                                                 &quick_cuest_compute_mem.J_par));
+
+        checkCuestErrors (cuestDFCoulombComputeWorkspaceQuery (
+            quick_cuest_struct.handle, quick_cuest_struct.eriIntPlan, quick_cuest_compute_mem.J_par,
+            tmpWD, NULL, quick_cuest_compute_mem.d_J));
+
+        MEMLOG_TMPWD ("DF Coulomb Integral Compute");
+    }
+
     quick_cuest_compute_mem.J_wksp = allocateWorkspace (tmpWD);
 }
 
@@ -201,8 +212,13 @@ cuest_deinit_eri_J ()
     const uint64_t nbasis = quick_cuest_data.nbasis;
 
     freeWorkspace (quick_cuest_compute_mem.J_wksp);
-    checkCuestErrors (
-        cuestParametersDestroy (CUEST_DFCOULOMBCOMPUTE_PARAMETERS, quick_cuest_compute_mem.J_par));
+    if (quick_cuest_struct.direct) {
+        checkCuestErrors (cuestParametersDestroy (CUEST_DIRECTCOULOMBCOMPUTE_PARAMETERS,
+                                                  quick_cuest_compute_mem.J_par));
+    } else {
+        checkCuestErrors (cuestParametersDestroy (CUEST_DFCOULOMBCOMPUTE_PARAMETERS,
+                                                  quick_cuest_compute_mem.J_par));
+    }
 
     cudaFreeChecked (quick_cuest_compute_mem.d_J);
     free_dev_alloc (nbasis * nbasis * sizeof (double));
@@ -220,58 +236,18 @@ cuest_get_eri_J (double *o, double *P)
     size_t d_P_siz = quick_cuest_PC_buf.P_siz;
     cudaMemcpyChecked (d_P, P, d_P_siz, cudaMemcpyHostToDevice);
 
-    checkCuestErrors (
-        cuestDFCoulombCompute (handle, quick_cuest_struct.DFIntPlan, quick_cuest_compute_mem.J_par,
-                               quick_cuest_compute_mem.J_wksp, d_P, quick_cuest_compute_mem.d_J));
+    if (quick_cuest_struct.direct) {
+        checkCuestErrors (cuestDirectCoulombCompute (
+            handle, quick_cuest_struct.eriIntPlan, quick_cuest_compute_mem.J_par,
+            quick_cuest_compute_mem.J_wksp, 1, d_P, quick_cuest_compute_mem.d_J));
+    } else {
+        checkCuestErrors (cuestDFCoulombCompute (
+            handle, quick_cuest_struct.eriIntPlan, quick_cuest_compute_mem.J_par,
+            quick_cuest_compute_mem.J_wksp, d_P, quick_cuest_compute_mem.d_J));
+    }
 
     // copy coulomb matrix to o
     cudaMemcpyChecked (o, quick_cuest_compute_mem.d_J, d_P_siz, cudaMemcpyDeviceToHost);
-}
-
-void
-cuest_init_eri_K (int64_t devsiz)
-{
-    cuestWorkspaceDescriptor_t *tmpWD  = quick_cuest_struct.tmpWD;
-    const uint64_t              nbasis = quick_cuest_data.nbasis;
-
-    // allocate K device buffer
-    const size_t d_K_siz = nbasis * nbasis * sizeof (double);
-    cudaMallocChecked (&quick_cuest_compute_mem.d_K, d_K_siz);
-
-    checkCuestErrors (cuestParametersCreate (CUEST_DFSYMMETRICEXCHANGECOMPUTE_PARAMETERS,
-                                             &quick_cuest_compute_mem.K_par));
-
-    cuestWorkspaceDescriptor_t *vbs = malloc (sizeof (cuestWorkspaceDescriptor_t));
-    add_host_alloc (sizeof (cuestWorkspaceDescriptor_t));
-    vbs->hostBufferSizeInBytes    = 0;
-    vbs->deviceBufferSizeInBytes  = devsiz;
-    quick_cuest_compute_mem.K_vbs = vbs;
-
-    checkCuestErrors (cuestDFSymmetricExchangeComputeWorkspaceQuery (
-        quick_cuest_struct.handle, quick_cuest_struct.DFIntPlan, quick_cuest_compute_mem.K_par, vbs,
-        tmpWD,
-        quick_cuest_data.nocc > quick_cuest_data.noccb ? quick_cuest_data.nocc
-                                                       : quick_cuest_data.noccb,
-        NULL, quick_cuest_compute_mem.d_K));
-
-    MEMLOG_TMPWD ("Exchange Integral Compute");
-    quick_cuest_compute_mem.K_wksp = allocateWorkspace (tmpWD);
-}
-
-void
-cuest_deinit_eri_K ()
-{
-    const uint64_t nbasis = quick_cuest_data.nbasis;
-
-    free (quick_cuest_compute_mem.K_vbs);
-    free_host_alloc (sizeof (cuestWorkspaceDescriptor_t));
-
-    freeWorkspace (quick_cuest_compute_mem.K_wksp);
-    checkCuestErrors (cuestParametersDestroy (CUEST_DFSYMMETRICEXCHANGECOMPUTE_PARAMETERS,
-                                              quick_cuest_compute_mem.K_par));
-
-    cudaFreeChecked (quick_cuest_compute_mem.d_K);
-    free_dev_alloc (nbasis * nbasis * sizeof (double));
 }
 
 #ifndef OSHELL

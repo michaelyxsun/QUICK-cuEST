@@ -40,13 +40,13 @@ cuest_init_cshell_JK_grad (int64_t dev_buf_siz)
     nocc_arr[1]        = quick_cuest_data.noccb;
 
     checkCuestErrors (cuestDFSymmetricDerivativeComputeWorkspaceQuery (
-        handle, quick_cuest_struct.DFIntPlan, quick_cuest_grad_mem.JK_par, vbs, tmpWD, 0.5, NULL,
+        handle, quick_cuest_struct.eriIntPlan, quick_cuest_grad_mem.JK_par, vbs, tmpWD, 0.5, NULL,
         -0.5, 2, nocc_arr, NULL, quick_cuest_grad_mem.d_grad));
 
     free (nocc_arr);
 #else
     checkCuestErrors (cuestDFSymmetricDerivativeComputeWorkspaceQuery (
-        handle, quick_cuest_struct.DFIntPlan, quick_cuest_grad_mem.JK_par, vbs, tmpWD, 0.5, NULL,
+        handle, quick_cuest_struct.eriIntPlan, quick_cuest_grad_mem.JK_par, vbs, tmpWD, 0.5, NULL,
         -1.0, 1, &quick_cuest_data.nocc, NULL, quick_cuest_grad_mem.d_grad));
 #endif
 
@@ -98,13 +98,13 @@ cuest_get_cshell_JK_grad (double *grad, double *P, double *C)
     // 0.5 densityScale because QUICK already includes factor of 2 in P
     // -0.5 coefficientScale because alpha + beta
     checkCuestErrors (cuestDFSymmetricDerivativeCompute (
-        handle, quick_cuest_struct.DFIntPlan, quick_cuest_grad_mem.JK_par,
+        handle, quick_cuest_struct.eriIntPlan, quick_cuest_grad_mem.JK_par,
         quick_cuest_grad_mem.JK_vbs, quick_cuest_grad_mem.JK_wksp, 0.5, d_P, -0.5, 2, nocc_arr, d_C,
         quick_cuest_grad_mem.d_grad));
 #else
     // 0.5 densityScale because QUICK already includes factor of 2 in P
     checkCuestErrors (cuestDFSymmetricDerivativeCompute (
-        handle, quick_cuest_struct.DFIntPlan, quick_cuest_grad_mem.JK_par,
+        handle, quick_cuest_struct.eriIntPlan, quick_cuest_grad_mem.JK_par,
         quick_cuest_grad_mem.JK_vbs, quick_cuest_grad_mem.JK_wksp, 0.5, d_P, -1.0, 1, &nocc, d_C,
         quick_cuest_grad_mem.d_grad));
 #endif

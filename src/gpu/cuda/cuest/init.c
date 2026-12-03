@@ -25,7 +25,8 @@
 void
 cuest_init (int64_t natom, int64_t nshell, int64_t nbasis, int64_t nocc, int64_t noccb,
             int64_t nauxshell, int64_t maxcontract, int64_t maxcontract_aux, int8_t *iattype,
-            double *xyz, double *chg, int64_t nextatom, double *extxyz, double *extchg)
+            double *xyz, double *chg, int64_t nextatom, double *extxyz, double *extchg, bool df,
+            bool direct)
 {
     if ((quick_cuest_log_fp = fopen ("debug.cuest", "w")) == NULL) {
         perror ("cuest_init fopen debug.cuest error: ");
@@ -49,6 +50,13 @@ cuest_init (int64_t natom, int64_t nshell, int64_t nbasis, int64_t nocc, int64_t
     quick_cuest_struct.persistWD = malloc (sizeof (cuestWorkspaceDescriptor_t));
     add_host_alloc (sizeof (cuestWorkspaceDescriptor_t));
     add_host_alloc (sizeof (cuestWorkspaceDescriptor_t));
+
+    // ========== //
+    // init flags //
+    // ========== //
+
+    quick_cuest_struct.direct   = !df;
+    quick_cuest_struct.dfdirect = direct;
 
     // ========= //
     // init info //
