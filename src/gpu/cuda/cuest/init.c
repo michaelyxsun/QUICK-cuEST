@@ -58,6 +58,10 @@ cuest_init (int64_t natom, int64_t nshell, int64_t nbasis, int64_t nocc, int64_t
     quick_cuest_struct.direct   = !df;
     quick_cuest_struct.dfdirect = direct;
 
+#ifdef CUESTDEBUG
+    DEBUGLOG (quick_cuest_struct.direct ? "METHOD: DIRECT\n" : "METHOD: DF\n")
+#endif
+
     // ========= //
     // init info //
     // ========= //

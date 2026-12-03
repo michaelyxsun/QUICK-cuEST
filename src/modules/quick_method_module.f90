@@ -697,9 +697,14 @@ module quick_method_module
                else if (found_keyword(keyWD, 'DIRECTRI')) then
                   self%cuest_direct = .true.
                   self%cuest_df = .true.
+               else
+                  self%cuest_direct = .false.
+                  self%cuest_df = .true.
                endif
             endif
             print *, "usecuest=", self%usecuest
+            print *, "cuest_direct=", self%cuest_direct
+            print *, "cuest_df=", self%cuest_df
 #endif
 
             if(self%B3LYP .or. self%BLYP .or. self%BPW91 .or. self%MPW91PW91 .or. &

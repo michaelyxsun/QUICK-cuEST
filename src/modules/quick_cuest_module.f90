@@ -50,9 +50,9 @@ module quick_cuest_module
 
    interface
       subroutine cuest_init (natom, nshell, nbasis, nocc, noccb, nauxshell, maxcontract, maxcontract_aux, &
-                            iattype, xyz, chg, nextatom, extxyz, extchg) &
+                            iattype, xyz, chg, nextatom, extxyz, extchg, df, direct) &
          bind(c, name="cuest_init")
-         use, intrinsic::iso_c_binding, only: c_int64_t, c_int8_t, c_double, c_ptr
+         use, intrinsic::iso_c_binding, only: c_int64_t, c_int8_t, c_double, c_ptr, c_bool
          implicit none
          integer(c_int64_t), intent(in), value :: natom
          integer(c_int64_t), intent(in), value :: nshell
@@ -68,6 +68,8 @@ module quick_cuest_module
          integer(c_int64_t), intent(in), value :: nextatom
          real(c_double), intent(in) :: extxyz(*)
          real(c_double), intent(in) :: extchg(*)
+         logical(c_bool), intent(in), value :: df
+         logical(c_bool), intent(in), value :: direct
       end subroutine cuest_init
    end interface
 

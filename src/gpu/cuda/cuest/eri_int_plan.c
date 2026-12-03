@@ -136,6 +136,11 @@ cuest_init_eri_int_plan (double hyb_coeff, int32_t fnl)
 void
 cuest_deinit_eri_int_plan ()
 {
-    checkCuestErrors (cuestDirectIntPlanDestroy (quick_cuest_struct.eriIntPlan));
+    if (quick_cuest_struct.direct) {
+        checkCuestErrors (cuestDirectIntPlanDestroy (quick_cuest_struct.eriIntPlan));
+    } else {
+        checkCuestErrors (cuestDFIntPlanDestroy (quick_cuest_struct.eriIntPlan));
+    }
+
     freeWorkspace (quick_cuest_struct.eriIntPlanWorkspace);
 }

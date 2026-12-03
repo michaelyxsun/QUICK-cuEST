@@ -42,7 +42,9 @@ subroutine initialize_cuest
          quick_molspec%chg, &
          int(quick_molspec%nextatom, c_int64_t), &
          quick_molspec%extxyz, &
-         quick_molspec%extchg &
+         quick_molspec%extchg, &
+         logical(quick_method%cuest_df, c_bool), &
+         logical(quick_method%cuest_direct, c_bool) &
       )
    else
       call cuest_init( &
@@ -59,7 +61,9 @@ subroutine initialize_cuest
          quick_molspec%chg, &
          int(quick_molspec%nextatom, c_int64_t), &
          quick_molspec%extxyz, &
-         quick_molspec%extchg &
+         quick_molspec%extchg, &
+         logical(quick_method%cuest_df, c_bool), &
+         logical(quick_method%cuest_direct, c_bool) &
       )
    endif
    ! for testing; the following cuest functions should not be called here
