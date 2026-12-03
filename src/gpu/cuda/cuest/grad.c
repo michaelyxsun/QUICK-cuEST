@@ -206,13 +206,20 @@ cuest_get_V_grad (double *grad, double *ptchg_grad, double *P)
 void
 cuest_deinit_JK_grad ()
 {
-    freeWorkspace (quick_cuest_grad_mem.JK_wksp);
+    if (quick_cuest_struct.direct) {
+        checkCuestErrors (cuestParametersDestroy (CUEST_DIRECTCOULOMBDERIVATIVECOMPUTE_PARAMETERS,
+                                                  quick_cuest_grad_mem.J_par));
+        checkCuestErrors (cuestParametersDestroy (
+            CUEST_DIRECTSYMMETRICEXCHANGEDERIVATIVECOMPUTE_PARAMETERS, quick_cuest_grad_mem.K_par));
+    } else {
+        freeWorkspace (quick_cuest_grad_mem.JK_wksp);
 
-    free (quick_cuest_grad_mem.JK_vbs);
-    free_host_alloc (sizeof (cuestWorkspaceDescriptor_t));
+        free (quick_cuest_grad_mem.JK_vbs);
+        free_host_alloc (sizeof (cuestWorkspaceDescriptor_t));
 
-    checkCuestErrors (cuestParametersDestroy (CUEST_DFSYMMETRICDERIVATIVECOMPUTE_PARAMETERS,
-                                              quick_cuest_grad_mem.JK_par));
+        checkCuestErrors (cuestParametersDestroy (CUEST_DFSYMMETRICDERIVATIVECOMPUTE_PARAMETERS,
+                                                  quick_cuest_grad_mem.JK_par));
+    }
 }
 
 #ifndef OSHELL

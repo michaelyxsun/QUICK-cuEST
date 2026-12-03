@@ -27,11 +27,7 @@ cuest_init_cshell_JK_grad (int64_t dev_buf_siz)
     cuestWorkspaceDescriptor_t *tmpWD  = quick_cuest_struct.tmpWD;
     uint64_t                    natom  = quick_cuest_data.natom;
 
-    cuestWorkspaceDescriptor_t *vbs = malloc (sizeof (cuestWorkspaceDescriptor_t));
-    vbs->hostBufferSizeInBytes      = 0;
-    vbs->deviceBufferSizeInBytes    = dev_buf_siz;
-    quick_cuest_grad_mem.JK_vbs     = vbs;
-
+    cuestWorkspaceDescriptor_t *vbs;
     if (quick_cuest_struct.direct) {
         checkCuestErrors (cuestParametersCreate (CUEST_DIRECTCOULOMBDERIVATIVECOMPUTE_PARAMETERS,
                                                  &quick_cuest_grad_mem.J_par));
@@ -39,6 +35,11 @@ cuest_init_cshell_JK_grad (int64_t dev_buf_siz)
             cuestParametersCreate (CUEST_DIRECTSYMMETRICEXCHANGEDERIVATIVECOMPUTE_PARAMETERS,
                                    &quick_cuest_grad_mem.K_par));
     } else {
+        vbs                          = malloc (sizeof (cuestWorkspaceDescriptor_t));
+        vbs->hostBufferSizeInBytes   = 0;
+        vbs->deviceBufferSizeInBytes = dev_buf_siz;
+        quick_cuest_grad_mem.JK_vbs  = vbs;
+
         checkCuestErrors (cuestParametersCreate (CUEST_DFSYMMETRICDERIVATIVECOMPUTE_PARAMETERS,
                                                  &quick_cuest_grad_mem.JK_par));
     }
