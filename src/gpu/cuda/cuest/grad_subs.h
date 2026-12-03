@@ -32,26 +32,61 @@ cuest_init_cshell_JK_grad (int64_t dev_buf_siz)
     vbs->deviceBufferSizeInBytes    = dev_buf_siz;
     quick_cuest_grad_mem.JK_vbs     = vbs;
 
-    checkCuestErrors (cuestParametersCreate (CUEST_DFSYMMETRICDERIVATIVECOMPUTE_PARAMETERS,
-                                             &quick_cuest_grad_mem.JK_par));
+    if (quick_cuest_struct.direct) {
+        checkCuestErrors (cuestParametersCreate (CUEST_DIRECTCOULOMBDERIVATIVECOMPUTE_PARAMETERS,
+                                                 &quick_cuest_grad_mem.J_par));
+        checkCuestErrors (
+            cuestParametersCreate (CUEST_DIRECTSYMMETRICEXCHANGEDERIVATIVECOMPUTE_PARAMETERS,
+                                   &quick_cuest_grad_mem.K_par));
+    } else {
+        checkCuestErrors (cuestParametersCreate (CUEST_DFSYMMETRICDERIVATIVECOMPUTE_PARAMETERS,
+                                                 &quick_cuest_grad_mem.JK_par));
+    }
+
 #ifdef OSHELL
-    uint64_t *nocc_arr = malloc (2 * sizeof (uint64_t));
-    nocc_arr[0]        = quick_cuest_data.nocc;
-    nocc_arr[1]        = quick_cuest_data.noccb;
+    if (quick_cuest_struct.direct) {
+        checkCuestErrors (cuestDirectCoulombDerivativeComputeWorkspaceQuery (
+            handle, quick_cuest_struct.eriIntPlan, quick_cuest_grad_mem.J_par, tmpWD, 1, NULL,
+            quick_cuest_grad_mem.d_grad));
+        quick_cuest_grad_mem.J_wksp = allocateWorkspace (tmpWD);
 
-    checkCuestErrors (cuestDFSymmetricDerivativeComputeWorkspaceQuery (
-        handle, quick_cuest_struct.eriIntPlan, quick_cuest_grad_mem.JK_par, vbs, tmpWD, 0.5, NULL,
-        -0.5, 2, nocc_arr, NULL, quick_cuest_grad_mem.d_grad));
+        checkCuestErrors (cuestDirectSymmetricExchangeDerivativeComputeWorkspaceQuery (
+            handle, quick_cuest_struct.eriIntPlan, quick_cuest_grad_mem.K_par, tmpWD, 2, NULL,
+            NULL));
+        quick_cuest_grad_mem.K_wksp = allocateWorkspace (tmpWD);
+    } else {
+        uint64_t *nocc_arr = malloc (2 * sizeof (uint64_t));
+        nocc_arr[0]        = quick_cuest_data.nocc;
+        nocc_arr[1]        = quick_cuest_data.noccb;
 
-    free (nocc_arr);
+        checkCuestErrors (cuestDFSymmetricDerivativeComputeWorkspaceQuery (
+            handle, quick_cuest_struct.eriIntPlan, quick_cuest_grad_mem.JK_par, vbs, tmpWD, 0.5,
+            NULL, -0.5, 2, nocc_arr, NULL, quick_cuest_grad_mem.d_grad));
+
+        quick_cuest_grad_mem.JK_wksp = allocateWorkspace (tmpWD);
+
+        free (nocc_arr);
+    }
 #else
-    checkCuestErrors (cuestDFSymmetricDerivativeComputeWorkspaceQuery (
-        handle, quick_cuest_struct.eriIntPlan, quick_cuest_grad_mem.JK_par, vbs, tmpWD, 0.5, NULL,
-        -1.0, 1, &quick_cuest_data.nocc, NULL, quick_cuest_grad_mem.d_grad));
+    if (quick_cuest_struct.direct) {
+        checkCuestErrors (cuestDirectCoulombDerivativeComputeWorkspaceQuery (
+            handle, quick_cuest_struct.eriIntPlan, quick_cuest_grad_mem.J_par, tmpWD, 1, NULL,
+            NULL));
+        quick_cuest_grad_mem.J_wksp = allocateWorkspace (tmpWD);
+
+        checkCuestErrors (cuestDirectSymmetricExchangeDerivativeComputeWorkspaceQuery (
+            handle, quick_cuest_struct.eriIntPlan, quick_cuest_grad_mem.K_par, tmpWD, 1, NULL,
+            NULL));
+        quick_cuest_grad_mem.K_wksp = allocateWorkspace (tmpWD);
+    } else {
+        checkCuestErrors (cuestDFSymmetricDerivativeComputeWorkspaceQuery (
+            handle, quick_cuest_struct.eriIntPlan, quick_cuest_grad_mem.JK_par, vbs, tmpWD, 0.5,
+            NULL, -1.0, 1, &quick_cuest_data.nocc, NULL, quick_cuest_grad_mem.d_grad));
+        quick_cuest_grad_mem.JK_wksp = allocateWorkspace (tmpWD);
+    }
 #endif
 
-    MEMLOG_TMPWD ("JK grad");
-    quick_cuest_grad_mem.JK_wksp = allocateWorkspace (tmpWD);
+    MEMLOG_TMPWD (quick_cuest_struct.direct ? "Direct JK Gradient" : "DF JK Gradient");
 }
 
 void
@@ -72,6 +107,7 @@ cuest_get_cshell_JK_grad (double *grad, double *P, double *C)
 #endif
 
     const size_t grad_siz = 3 * natom * sizeof (double);
+    const size_t grad_len = 3 * natom;
     const size_t d_P_siz  = nbasis * nbasis * sizeof (double);
     const size_t C_siz    = nocc * nbasis * sizeof (double);
     size_t       d_C_siz  = C_siz;
@@ -90,31 +126,93 @@ cuest_get_cshell_JK_grad (double *grad, double *P, double *C)
     cudaMemcpyChecked ((uint8_t *)d_C + C_siz, Cb, Cb_siz, cudaMemcpyHostToDevice);
 #endif
 
+    double *gradtmp;
+    void   *d_2grad;
+    if (quick_cuest_struct.direct) {
+        gradtmp = malloc (grad_siz);
 #ifdef OSHELL
-    uint64_t *nocc_arr = malloc (2 * sizeof (uint64_t));
-    nocc_arr[0]        = nocc;
-    nocc_arr[1]        = noccb;
-
-    // 0.5 densityScale because QUICK already includes factor of 2 in P
-    // -0.5 coefficientScale because alpha + beta
-    checkCuestErrors (cuestDFSymmetricDerivativeCompute (
-        handle, quick_cuest_struct.eriIntPlan, quick_cuest_grad_mem.JK_par,
-        quick_cuest_grad_mem.JK_vbs, quick_cuest_grad_mem.JK_wksp, 0.5, d_P, -0.5, 2, nocc_arr, d_C,
-        quick_cuest_grad_mem.d_grad));
-#else
-    // 0.5 densityScale because QUICK already includes factor of 2 in P
-    checkCuestErrors (cuestDFSymmetricDerivativeCompute (
-        handle, quick_cuest_struct.eriIntPlan, quick_cuest_grad_mem.JK_par,
-        quick_cuest_grad_mem.JK_vbs, quick_cuest_grad_mem.JK_wksp, 0.5, d_P, -1.0, 1, &nocc, d_C,
-        quick_cuest_grad_mem.d_grad));
+        cudaMallocChecked (&d_2grad, grad_siz * 2);
 #endif
+    }
 
-    cudaMemcpyChecked (grad, quick_cuest_grad_mem.d_grad, grad_siz, cudaMemcpyDeviceToHost);
+#ifdef OSHELL
+    if (quick_cuest_struct.direct) {
+        checkCuestErrors (cuestDirectCoulombDerivativeCompute (
+            handle, quick_cuest_struct.eriIntPlan, quick_cuest_grad_mem.J_par,
+            quick_cuest_grad_mem.J_wksp, 1, d_P, quick_cuest_grad_mem.d_grad));
+
+        // add coulomb gradient of Pa+Pb with 0.5 scaling
+        cudaMemcpyChecked (grad, quick_cuest_grad_mem.d_grad, grad_siz, cudaMemcpyDeviceToHost);
+        for (size_t i = 0; i < grad_len; ++i)
+            grad[i] *= 0.5;
+
+        checkCuestErrors (cuestDirectSymmetricExchangeDerivativeCompute (
+            handle, quick_cuest_struct.eriIntPlan, quick_cuest_grad_mem.K_par,
+            quick_cuest_grad_mem.K_wksp, 2, d_C, d_2grad));
+
+        // add the 2 exchange gradients with -0.5 scaling each
+        cudaMemcpyChecked (gradtmp, d_2grad, grad_siz, cudaMemcpyDeviceToHost);
+        for (size_t i = 0; i < grad_len; ++i)
+            grad[i] -= gradtmp[i] * 0.5;
+
+        cudaMemcpyChecked (gradtmp, (uint8_t *)d_2grad + grad_siz, grad_siz,
+                           cudaMemcpyDeviceToHost);
+        for (size_t i = 0; i < grad_len; ++i)
+            grad[i] -= gradtmp[i] * 0.5;
+
+        free (gradtmp);
+        cudaFreeChecked (d_2grad);
+        free_host_alloc (grad_siz);
+        free_dev_alloc (grad_siz * 2);
+    } else {
+        uint64_t *nocc_arr = malloc (2 * sizeof (uint64_t));
+        nocc_arr[0]        = nocc;
+        nocc_arr[1]        = noccb;
+
+        // 0.5 densityScale because QUICK already includes factor of 2 in P
+        // -0.5 coefficientScale because alpha + beta
+        checkCuestErrors (cuestDFSymmetricDerivativeCompute (
+            handle, quick_cuest_struct.eriIntPlan, quick_cuest_grad_mem.JK_par,
+            quick_cuest_grad_mem.JK_vbs, quick_cuest_grad_mem.JK_wksp, 0.5, d_P, -0.5, 2, nocc_arr,
+            d_C, quick_cuest_grad_mem.d_grad));
+
+        cudaMemcpyChecked (grad, quick_cuest_grad_mem.d_grad, grad_siz, cudaMemcpyDeviceToHost);
+
+        free (nocc_arr);
+        free_host_alloc (2 * sizeof (uint64_t));
+    }
+#else
+    if (quick_cuest_struct.direct) {
+        checkCuestErrors (cuestDirectCoulombDerivativeCompute (
+            handle, quick_cuest_struct.eriIntPlan, quick_cuest_grad_mem.J_par,
+            quick_cuest_grad_mem.J_wksp, 1, d_P, quick_cuest_grad_mem.d_grad));
+
+        // add coulomb gradient of Pa+Pb with 0.5 scaling
+        cudaMemcpyChecked (grad, quick_cuest_grad_mem.d_grad, grad_siz, cudaMemcpyDeviceToHost);
+        for (size_t i = 0; i < grad_len; ++i)
+            grad[i] *= 0.5;
+
+        checkCuestErrors (cuestDirectSymmetricExchangeDerivativeCompute (
+            handle, quick_cuest_struct.eriIntPlan, quick_cuest_grad_mem.K_par,
+            quick_cuest_grad_mem.K_wksp, 1, d_C, quick_cuest_grad_mem.d_grad));
+
+        // add the 2 exchange gradients with -0.5 scaling each
+        cudaMemcpyChecked (gradtmp, quick_cuest_grad_mem.d_grad, grad_siz, cudaMemcpyDeviceToHost);
+        for (size_t i = 0; i < grad_len; ++i)
+            grad[i] -= gradtmp[i] * 0.5;
+
+        free (gradtmp);
+        free_host_alloc (grad_siz);
+    } else {
+        // 0.5 densityScale because QUICK already includes factor of 2 in P
+        checkCuestErrors (cuestDFSymmetricDerivativeCompute (
+            handle, quick_cuest_struct.eriIntPlan, quick_cuest_grad_mem.JK_par,
+            quick_cuest_grad_mem.JK_vbs, quick_cuest_grad_mem.JK_wksp, 0.5, d_P, -1.0, 1, &nocc,
+            d_C, quick_cuest_grad_mem.d_grad));
+        cudaMemcpyChecked (grad, quick_cuest_grad_mem.d_grad, grad_siz, cudaMemcpyDeviceToHost);
+    }
+#endif
 
     cudaFreeChecked (d_C);
     free_dev_alloc (d_C_siz);
-#ifdef OSHELL
-    free (nocc_arr);
-    free_host_alloc (2 * sizeof (uint64_t));
-#endif
 }

@@ -105,9 +105,13 @@ typedef struct {
     cuestWorkspace_t                           *V_wksp;
     cuestPotentialDerivativeComputeParameters_t V_par;
 
-    cuestWorkspace_t                             *JK_wksp;
-    cuestDFSymmetricDerivativeComputeParameters_t JK_par;
-    cuestWorkspaceDescriptor_t                   *JK_vbs;
+    cuestWorkspace_t                                         *JK_wksp;
+    cuestDFSymmetricDerivativeComputeParameters_t             JK_par;
+    cuestWorkspaceDescriptor_t                               *JK_vbs;
+    cuestWorkspace_t                                         *J_wksp;
+    cuestDirectCoulombDerivativeComputeParameters_t           J_par;
+    cuestWorkspace_t                                         *K_wksp;
+    cuestDirectSymmetricExchangeDerivativeComputeParameters_t K_par;
 
     cuestWorkspace_t                      *xc_wksp;
     cuestWorkspaceDescriptor_t            *xc_vbs;
