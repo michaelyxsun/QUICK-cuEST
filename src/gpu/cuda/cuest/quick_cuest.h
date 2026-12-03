@@ -284,8 +284,10 @@ void cuest_get_V_grad (double *dVdR_bas, double *dVdR_ptchg, double *P);
 void cuest_init_cshell_JK_grad (int64_t dev_buf_siz);
 void cuest_init_oshell_JK_grad (int64_t dev_buf_siz);
 void cuest_deinit_JK_grad ();
-void cuest_get_cshell_JK_grad (double *dJKdR, double *P, double *C);
-void cuest_get_oshell_JK_grad (double *dJKdR, double *P, double *C, double *Cb);
+void cuest_get_cshell_JK_df_grad (double *dJKdR, double *P, double *C);
+void cuest_get_oshell_JK_df_grad (double *dJKdR, double *P, double *C, double *Cb);
+void cuest_get_cshell_JK_direct_grad (double *dJKdR, double *P);
+void cuest_get_oshell_JK_direct_grad (double *dJKdR, double *P, double *Pb);
 
 // DFT
 void cuest_init_cshell_xc_grad (int64_t devsiz);

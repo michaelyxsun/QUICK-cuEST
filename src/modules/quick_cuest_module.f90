@@ -461,22 +461,39 @@ module quick_cuest_module
    end interface
 
    interface
-      subroutine cuest_get_cshell_JK_grad(dJKdR, P, C) bind(c, name="cuest_get_cshell_JK_grad")
+      subroutine cuest_get_cshell_JK_df_grad(dJKdR, P, C) bind(c, name="cuest_get_cshell_JK_df_grad")
          use, intrinsic :: iso_c_binding, only: c_double
          real(c_double), intent(out) :: dJKdR(*)
          real(c_double), intent(in) :: P(*)
          real(c_double), intent(in) :: C(*)
-      end subroutine cuest_get_cshell_JK_grad
+      end subroutine cuest_get_cshell_JK_df_grad
    end interface
 
    interface
-      subroutine cuest_get_oshell_JK_grad(dJKdR, P, C, Cb) bind(c, name="cuest_get_oshell_JK_grad")
+      subroutine cuest_get_oshell_JK_df_grad(dJKdR, P, C, Cb) bind(c, name="cuest_get_oshell_JK_df_grad")
          use, intrinsic :: iso_c_binding, only: c_double
          real(c_double), intent(out) :: dJKdR(*)
          real(c_double), intent(in) :: P(*)
          real(c_double), intent(in) :: C(*)
          real(c_double), intent(in) :: Cb(*)
-      end subroutine cuest_get_oshell_JK_grad
+      end subroutine cuest_get_oshell_JK_df_grad
+   end interface
+
+   interface
+      subroutine cuest_get_cshell_JK_direct_grad(dJKdR, P) bind(c, name="cuest_get_cshell_JK_direct_grad")
+         use, intrinsic :: iso_c_binding, only: c_double
+         real(c_double), intent(out) :: dJKdR(*)
+         real(c_double), intent(in) :: P(*)
+      end subroutine cuest_get_cshell_JK_direct_grad
+   end interface
+
+   interface
+      subroutine cuest_get_oshell_JK_direct_grad(dJKdR, P, Pb) bind(c, name="cuest_get_oshell_JK_direct_grad")
+         use, intrinsic :: iso_c_binding, only: c_double
+         real(c_double), intent(out) :: dJKdR(*)
+         real(c_double), intent(in) :: P(*)
+         real(c_double), intent(in) :: Pb(*)
+      end subroutine cuest_get_oshell_JK_direct_grad
    end interface
 
    interface
