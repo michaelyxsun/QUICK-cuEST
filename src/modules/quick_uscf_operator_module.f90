@@ -47,8 +47,8 @@ contains
 #endif
 #ifdef CUEST
      use quick_method_module, only: quick_method
-     use quick_cuest_module, only: cuest_get_eri_J, cuest_get_oshell_eri_K, cuest_get_oshell_xc, &
-                                   cuest_get_xc_nelec
+     use quick_cuest_module, only: cuest_get_eri_J, cuest_get_oshell_eri_df_K, cuest_get_oshell_eri_direct_K, &
+                                   cuest_get_oshell_xc, cuest_get_xc_nelec
 #endif
   
      implicit none
@@ -158,7 +158,11 @@ contains
 
             ! Jb contains the beta JK contribution
             if (hasK) then
-                call cuest_get_oshell_eri_K(cuest_K, cuest_Kb, quick_qm_struct%co, quick_qm_struct%cob)
+                if (.not. quick_method%cuest_df .and. quick_method%cuest_direct) then
+                   call cuest_get_oshell_eri_direct_K(cuest_K, cuest_Kb, quick_qm_struct%dense, quick_qm_struct%denseb)
+                else
+                   call cuest_get_oshell_eri_df_K(cuest_K, cuest_Kb, quick_qm_struct%co, quick_qm_struct%cob)
+                endif
                 ! K fraction is applied in cuEST
                 cuest_Jb = cuest_J - cuest_Kb
                 cuest_J = cuest_J - cuest_K

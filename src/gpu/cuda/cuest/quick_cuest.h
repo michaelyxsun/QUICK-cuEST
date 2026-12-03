@@ -230,8 +230,10 @@ void cuest_init_cshell_eri_K (int64_t devsiz);
 void cuest_init_oshell_eri_K (int64_t devsiz);
 void cuest_deinit_cshell_eri_K ();
 void cuest_deinit_oshell_eri_K ();
-void cuest_get_cshell_eri_K (double *o, double *C);
-void cuest_get_oshell_eri_K (double *o, double *ob, double *C, double *Cb);
+void cuest_get_cshell_eri_df_K (double *o, double *C);
+void cuest_get_oshell_eri_df_K (double *o, double *ob, double *C, double *Cb);
+void cuest_get_cshell_eri_direct_K (double *o, double *P);
+void cuest_get_oshell_eri_direct_K (double *o, double *ob, double *P, double *Pb);
 
 // DFT
 void cuest_create_atom_grid_setup ();

@@ -231,23 +231,43 @@ module quick_cuest_module
    end interface
 
    interface
-      subroutine cuest_get_cshell_eri_K(o, C) bind(c, name="cuest_get_cshell_eri_K")
+      subroutine cuest_get_cshell_eri_df_K(o, C) bind(c, name="cuest_get_cshell_eri_df_K")
          use, intrinsic::iso_c_binding, only: c_double, c_int64_t
          implicit none
          real(c_double), intent(out) :: o(*)
          real(c_double), intent(in) :: C(*)
-      end subroutine cuest_get_cshell_eri_K
+      end subroutine cuest_get_cshell_eri_df_K
    end interface
 
    interface
-      subroutine cuest_get_oshell_eri_K(o, ob, C, Cb) bind(c, name="cuest_get_oshell_eri_K")
+      subroutine cuest_get_oshell_eri_df_K(o, ob, C, Cb) bind(c, name="cuest_get_oshell_eri_df_K")
          use, intrinsic::iso_c_binding, only: c_double, c_int64_t
          implicit none
          real(c_double), intent(out) :: o(*)
          real(c_double), intent(out) :: ob(*)
          real(c_double), intent(in) :: C(*)
          real(c_double), intent(in) :: Cb(*)
-      end subroutine cuest_get_oshell_eri_K
+      end subroutine cuest_get_oshell_eri_df_K
+   end interface
+
+   interface
+      subroutine cuest_get_cshell_eri_direct_K(o, P) bind(c, name="cuest_get_cshell_eri_direct_K")
+         use, intrinsic::iso_c_binding, only: c_double, c_int64_t
+         implicit none
+         real(c_double), intent(out) :: o(*)
+         real(c_double), intent(in) :: P(*)
+      end subroutine cuest_get_cshell_eri_direct_K
+   end interface
+
+   interface
+      subroutine cuest_get_oshell_eri_direct_K(o, ob, P, Pb) bind(c, name="cuest_get_oshell_eri_direct_K")
+         use, intrinsic::iso_c_binding, only: c_double, c_int64_t
+         implicit none
+         real(c_double), intent(out) :: o(*)
+         real(c_double), intent(out) :: ob(*)
+         real(c_double), intent(in) :: P(*)
+         real(c_double), intent(in) :: Pb(*)
+      end subroutine cuest_get_oshell_eri_direct_K
    end interface
 
    interface

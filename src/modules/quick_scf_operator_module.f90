@@ -49,8 +49,8 @@ contains
     use, intrinsic :: iso_c_binding, only: c_int64_t
     use quick_method_module, only: quick_method
     use quick_molspec_module, only: quick_molspec
-    use quick_cuest_module, only: cuest_get_eri_J, cuest_get_cshell_eri_K, cuest_get_cshell_xc, &
-                                  cuest_get_xc_nelec
+    use quick_cuest_module, only: cuest_get_eri_J, cuest_get_cshell_eri_df_K, cuest_get_cshell_eri_direct_K, &
+                                  cuest_get_cshell_xc, cuest_get_xc_nelec
 #endif
   
      implicit none
@@ -160,11 +160,15 @@ contains
               call cuest_get_eri_J(cuest_J, quick_qm_struct%dense)
 
               if (hasK) then
-                  call cuest_get_cshell_eri_K(cuest_K, quick_qm_struct%co)
+                  if (.not. quick_method%cuest_df .and. quick_method%cuest_direct) then
+                     call cuest_get_cshell_eri_direct_K(cuest_K, quick_qm_struct%dense)
+                  else
+                     call cuest_get_cshell_eri_df_K(cuest_K, quick_qm_struct%co)
+                  endif
                   cuest_J = cuest_J - cuest_K ! K fraction is applied in cuEST
               endif
 
-              if (hasK .and. deltaO) then
+              if (hasK .and. deltaO .and. .not. (.not. quick_method%cuest_df .and. quick_method%cuest_direct)) then
                  quick_qm_struct%o = quick_qm_struct%o + cuest_J + quick_qm_struct%cuest_prev_K
               else
                  quick_qm_struct%o = quick_qm_struct%o + cuest_J

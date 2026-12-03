@@ -72,8 +72,10 @@ cuest_deinit_cshell_eri_K ()
 {
     const uint64_t nbasis = quick_cuest_data.nbasis;
 
-    free (quick_cuest_compute_mem.K_vbs);
-    free_host_alloc (sizeof (cuestWorkspaceDescriptor_t));
+    if (!quick_cuest_struct.direct) {
+        free (quick_cuest_compute_mem.K_vbs);
+        free_host_alloc (sizeof (cuestWorkspaceDescriptor_t));
+    }
 
     freeWorkspace (quick_cuest_compute_mem.K_wksp);
     checkCuestErrors (cuestParametersDestroy (quick_cuest_struct.direct
@@ -91,9 +93,9 @@ cuest_deinit_cshell_eri_K ()
 
 void
 #ifdef OSHELL
-cuest_get_oshell_eri_K (double *o, double *ob, double *C, double *Cb)
+cuest_get_oshell_eri_df_K (double *o, double *ob, double *C, double *Cb)
 #else
-cuest_get_cshell_eri_K (double *o, double *C)
+cuest_get_cshell_eri_df_K (double *o, double *C)
 #endif
 {
     uint64_t nbasis = quick_cuest_data.nbasis;
@@ -102,59 +104,80 @@ cuest_get_cshell_eri_K (double *o, double *C)
     cuestWorkspaceDescriptor_t *tmpWD  = quick_cuest_struct.tmpWD;
     cuestAOBasis_t              basis  = quick_cuest_struct.basis;
 
-    void  *d_C;
+    void  *d_C     = quick_cuest_PC_buf.d_C[0];
     size_t d_C_siz = quick_cuest_PC_buf.C_siz;
 
-    if (quick_cuest_struct.direct) {
+    cudaMemcpyChecked (d_C, C, d_C_siz, cudaMemcpyHostToDevice);
+
+    checkCuestErrors (cuestDFSymmetricExchangeCompute (
+        handle, quick_cuest_struct.eriIntPlan, quick_cuest_compute_mem.K_par,
+        quick_cuest_compute_mem.K_vbs, quick_cuest_compute_mem.K_wksp, quick_cuest_data.nocc, d_C,
+        quick_cuest_compute_mem.d_K));
+
+    cudaMemcpyChecked (o, quick_cuest_compute_mem.d_K, nbasis * nbasis * sizeof (double),
+                       cudaMemcpyDeviceToHost);
+
 #ifdef OSHELL
-        cudaMallocChecked (&d_C, d_C_siz * 2);
+    cudaMemcpyChecked (d_C, Cb, d_C_siz, cudaMemcpyHostToDevice);
+
+    checkCuestErrors (cuestDFSymmetricExchangeCompute (
+        handle, quick_cuest_struct.eriIntPlan, quick_cuest_compute_mem.K_par,
+        quick_cuest_compute_mem.K_vbs, quick_cuest_compute_mem.K_wksp, quick_cuest_data.noccb, d_C,
+        quick_cuest_compute_mem.d_K));
+
+    cudaMemcpyChecked (ob, quick_cuest_compute_mem.d_K, nbasis * nbasis * sizeof (double),
+                       cudaMemcpyDeviceToHost);
+#endif
+}
+
+void
+#ifdef OSHELL
+cuest_get_oshell_eri_direct_K (double *o, double *ob, double *P, double *Pb)
 #else
-        d_C = quick_cuest_PC_buf.d_C[0];
+cuest_get_cshell_eri_direct_K (double *o, double *P)
 #endif
-        cudaMemcpyChecked (d_C, C, d_C_siz, cudaMemcpyHostToDevice);
-#ifdef OSHELL
-        cudaMemcpyChecked ((uint8_t *)d_C + d_C_siz, Cb, d_C_siz, cudaMemcpyHostToDevice);
-#endif
+{
+    uint64_t nbasis = quick_cuest_data.nbasis;
+
+    cuestHandle_t               handle = quick_cuest_struct.handle;
+    cuestWorkspaceDescriptor_t *tmpWD  = quick_cuest_struct.tmpWD;
+    cuestAOBasis_t              basis  = quick_cuest_struct.basis;
+
+    void  *d_P;
+    size_t d_P_siz = quick_cuest_PC_buf.P_siz;
 
 #ifdef OSHELL
-        checkCuestErrors (cuestDirectSymmetricExchangeCompute (
-            handle, quick_cuest_struct.eriIntPlan, quick_cuest_compute_mem.K_par,
-            quick_cuest_compute_mem.K_wksp, 2, d_C, quick_cuest_compute_mem.d_K));
+    cudaMallocChecked (&d_P, d_P_siz * 2);
 #else
-        checkCuestErrors (cuestDirectSymmetricExchangeCompute (
-            handle, quick_cuest_struct.eriIntPlan, quick_cuest_compute_mem.K_par,
-            quick_cuest_compute_mem.K_wksp, 1, d_C, quick_cuest_compute_mem.d_K));
+    d_P = quick_cuest_PC_buf.d_P[0];
 #endif
-
-        const size_t osiz = nbasis * nbasis * sizeof (double);
-        cudaMemcpyChecked (o, quick_cuest_compute_mem.d_K, osiz, cudaMemcpyDeviceToHost);
+    cudaMemcpyChecked (d_P, P, d_P_siz, cudaMemcpyHostToDevice);
 #ifdef OSHELL
-        cudaMemcpyChecked (ob, (uint8_t *)quick_cuest_compute_mem.d_K + osiz, osiz,
-                           cudaMemcpyDeviceToHost);
+    cudaMemcpyChecked ((uint8_t *)d_P + d_P_siz, Pb, d_P_siz, cudaMemcpyHostToDevice);
 #endif
-    } else {
-        d_C     = quick_cuest_PC_buf.d_C[0];
-        d_C_siz = quick_cuest_PC_buf.C_siz;
-        cudaMemcpyChecked (d_C, C, d_C_siz, cudaMemcpyHostToDevice);
-
-        checkCuestErrors (cuestDFSymmetricExchangeCompute (
-            handle, quick_cuest_struct.eriIntPlan, quick_cuest_compute_mem.K_par,
-            quick_cuest_compute_mem.K_vbs, quick_cuest_compute_mem.K_wksp, quick_cuest_data.nocc,
-            d_C, quick_cuest_compute_mem.d_K));
-
-        cudaMemcpyChecked (o, quick_cuest_compute_mem.d_K, nbasis * nbasis * sizeof (double),
-                           cudaMemcpyDeviceToHost);
 
 #ifdef OSHELL
-        cudaMemcpyChecked (d_C, Cb, d_C_siz, cudaMemcpyHostToDevice);
-
-        checkCuestErrors (cuestDFSymmetricExchangeCompute (
-            handle, quick_cuest_struct.eriIntPlan, quick_cuest_compute_mem.K_par,
-            quick_cuest_compute_mem.K_vbs, quick_cuest_compute_mem.K_wksp, quick_cuest_data.noccb,
-            d_C, quick_cuest_compute_mem.d_K));
-
-        cudaMemcpyChecked (ob, quick_cuest_compute_mem.d_K, nbasis * nbasis * sizeof (double),
-                           cudaMemcpyDeviceToHost);
+    checkCuestErrors (cuestDirectSymmetricExchangeCompute (
+        handle, quick_cuest_struct.eriIntPlan, quick_cuest_compute_mem.K_par,
+        quick_cuest_compute_mem.K_wksp, 2, d_P, quick_cuest_compute_mem.d_K));
+#else
+    checkCuestErrors (cuestDirectSymmetricExchangeCompute (
+        handle, quick_cuest_struct.eriIntPlan, quick_cuest_compute_mem.K_par,
+        quick_cuest_compute_mem.K_wksp, 1, d_P, quick_cuest_compute_mem.d_K));
 #endif
-    }
+
+    const size_t osiz = nbasis * nbasis * sizeof (double);
+    cudaMemcpyChecked (o, quick_cuest_compute_mem.d_K, osiz, cudaMemcpyDeviceToHost);
+#ifdef OSHELL
+    cudaMemcpyChecked (ob, (uint8_t *)quick_cuest_compute_mem.d_K + osiz, osiz,
+                       cudaMemcpyDeviceToHost);
+#endif
+
+    const size_t olen = nbasis * nbasis;
+    for (size_t i = 0; i < olen; ++i)
+        o[i] *= 0.5;
+#ifdef OSHELL
+    for (size_t i = 0; i < olen; ++i)
+        ob[i] *= 0.5;
+#endif
 }
