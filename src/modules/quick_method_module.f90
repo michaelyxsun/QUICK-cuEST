@@ -689,19 +689,22 @@ module quick_method_module
                endif
 
                self%usecuest = .true.
-               self%sadmo = .true.
 
                if (found_keyword(keyWD, 'DIRECT')) then
+                  self%sadmo = self%DFT
                   self%cuest_direct = .true.
                   self%cuest_df = .false.
                else if (found_keyword(keyWD, 'DIRECTRI')) then
+                  self%sadmo = .true.
                   self%cuest_direct = .true.
                   self%cuest_df = .true.
                else
+                  self%sadmo = .true.
                   self%cuest_direct = .false.
                   self%cuest_df = .true.
                endif
             endif
+            print *, "sadmo=", self%sadmo
             print *, "usecuest=", self%usecuest
             print *, "cuest_direct=", self%cuest_direct
             print *, "cuest_df=", self%cuest_df
